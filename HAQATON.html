@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bijli Buddy | Karachi</title>
+<style>
+/* ===== Theme ===== */
+:root{--ink:#f3f6ff;--mute:#aab4d6;--yellow:#ffcc33;--mint:#5ef2c2;--red:#ff6b81}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 -apple-system,"SF Pro Display","Segoe UI",system-ui,sans-serif;background:#070a1c;padding-bottom:110px}
+/* Moving lights behind the page so the glass effect shows */
+.orb{position:fixed;z-index:-1;border-radius:50%;filter:blur(70px);opacity:.55;animation:float 14s ease-in-out infinite alternate}
+.o1{width:380px;height:380px;background:#4453ff;top:-80px;left:-90px}
+.o2{width:320px;height:320px;background:#ffb020;top:35%;right:-110px;animation-delay:-5s}
+.o3{width:340px;height:340px;background:#00c2a8;bottom:-100px;left:15%;animation-delay:-9s}
+@keyframes float{to{transform:translate(60px,50px) scale(1.15)}}
+/* ===== Liquid glass ===== */
+.glass{background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.05));
+  backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid rgba(255,255,255,.2);border-radius:28px;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.45),inset 0 -1px 1px rgba(255,255,255,.08),0 12px 40px rgba(0,0,0,.35)}
+main{max-width:760px;margin:auto;padding:18px}
+header h1{margin:6px 0 0;font-size:2rem;letter-spacing:-.5px}header p{margin:0;color:var(--mute)}
+.card{padding:20px;margin:16px 0}
+h2{margin:0 0 10px;font-size:1.15rem}
+.mute{color:var(--mute);font-size:.9rem}
+.big{font-size:clamp(1.8rem,8vw,3rem);font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grid .card{margin:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+input,select,button{font:inherit;color:var(--ink);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:16px;padding:10px 14px;max-width:100%}
+select option{color:#000}
+button{cursor:pointer;transition:transform .15s}button:active{transform:scale(.95)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--yellow)}
+.primary{background:linear-gradient(135deg,#ffd752,#ffab1f);color:#1b1300;font-weight:700;border:0}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.nums label{font-size:.75rem;color:var(--mute)}.nums input{width:100%}
+.line{position:relative;height:22px;border-radius:12px;background:rgba(94,242,194,.35);overflow:hidden;margin:12px 0 4px}
+.line i{position:absolute;top:0;bottom:0;background:var(--red)}.line b{position:absolute;top:0;bottom:0;width:3px;background:#fff}
+.scale{display:flex;justify-content:space-between;font-size:.75rem;color:var(--mute)}
+nav{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:2px;padding:8px;width:min(96vw,620px);z-index:5}
+nav button{flex:1;min-width:0;background:none;border:0;padding:6px 0;font-size:.7rem;color:var(--mute);border-radius:20px}
+nav button span{display:block;font-size:1.3rem}
+nav button.on{background:rgba(255,255,255,.2);color:var(--ink);box-shadow:inset 0 1px 1px rgba(255,255,255,.5)}
+#ring{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:rgba(4,6,18,.7);padding:20px}
+#ring .card{text-align:center;max-width:360px}#ring .emoji{font-size:4rem;animation:shake .5s infinite alternate}
+@keyframes shake{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+#aiOut{white-space:pre-wrap}
+#preview{max-width:100%;border-radius:18px;margin-top:10px}
+@media(max-width:540px){.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+<main>
+<header><h1>⚡ Bijli Buddy</h1><p>Energy helper for Karachi homes · <span id="clock"></span></p></header>
+
+<!-- ===== HOME ===== -->
+<section class="page" id="home">
+  <div class="glass card">
+    <div class="mute" id="homeArea"></div>
+    <div class="big" id="status"></div>
+    <div id="countdown"></div>
+    <div class="line" id="homeLine"></div>
+    <div class="scale"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>12 AM</span></div>
+  </div>
+  <div class="grid">
+    <div class="glass card"><div class="mute">Estimated monthly bill</div><div class="big" id="homeBill"></div><div class="mute" id="homeUnits"></div></div>
+    <div class="glass card"><div class="mute">Biggest saving</div><div id="homeTip"></div></div>
+  </div>
+</section>
+
+<!-- ===== SCHEDULE ===== -->
+<section class="page" id="schedule" hidden>
+  <div class="glass card">
+    <h2>📍 Choose your area</h2>
+    <select id="area"></select>
+    <div class="line" id="schedLine"></div>
+    <div class="scale"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>12 AM</span></div>
+    <div id="slots"></div>
+    <p class="mute">⚠️ This is a sample (demo) schedule. Check your real schedule in the KE Live app or by SMS to 8119, then enter it in the "Owner" tab.</p>
+  </div>
+</section>
+
+<!-- ===== BILL ===== -->
+<section class="page" id="bill" hidden>
+  <div class="glass card">
+    <div class="mute">Estimated monthly bill</div><div class="big" id="billTotal"></div><div class="mute" id="billUnits"></div>
+    <div class="row">
+      <label class="mute">Sanctioned load (kW)<br><input id="kw" type="number" min="1" max="4"></label>
+      <label class="mute">200 units or less for 6 months?<br><select id="prot"><option value="0">No</option><option value="1">Yes</option></select></label>
+    </div>
+  </div>
+  <div class="glass card">
+    <h2>🔌 Home appliances</h2>
+    <div id="apps"></div>
+    <div class="row" style="margin-top:12px">
+      <input id="newName" placeholder="New appliance"><input id="newWatt" type="number" min="1" placeholder="Watts" style="width:110px">
+      <button id="addApp">+ Add</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SAVINGS ===== -->
+<section class="page" id="save" hidden>
+  <div class="glass card">
+    <div class="mute">Monthly saving from selected changes</div><div class="big" id="saveTotal" style="color:var(--mint)"></div>
+    <div id="newBill"></div>
+  </div>
+  <div class="glass card"><h2>💡 Biggest savings first</h2><div id="tips"></div></div>
+</section>
+
+<!-- ===== AI BILL SCAN ===== -->
+<section class="page" id="scan" hidden>
+  <div class="glass card">
+    <h2>🤖 Your bill photo, in simple words</h2>
+    <p class="mute">Create a Gemini API key at aistudio.google.com. The key stays only in this tab. The photo is sent to Google, so hide your name, address and account number.</p>
+    <div class="row"><input id="key" type="password" placeholder="Gemini API key" autocomplete="off"><input id="photo" type="file" accept="image/*"></div>
+    <img id="preview" alt="Bill photo" hidden>
+    <p><button class="primary" id="explain">Explain my bill</button></p>
+    <div id="aiOut"></div>
+  </div>
+</section>
+
+<!-- ===== ALARMS ===== -->
+<section class="page" id="alarms" hidden>
+  <div class="glass card">
+    <h2>⏰ Load-shedding reminders</h2>
+    <div class="item"><span>Remind me before the power goes</span><input type="checkbox" id="remind"></div>
+    <div class="item"><span>How long before?</span><select id="before"><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option></select></div>
+    <div class="item"><span>Tell me when power is back</span><input type="checkbox" id="back"></div>
+    <div class="row" style="margin-top:12px"><button id="allow">🔔 Allow notifications</button><button id="test">Test alarm</button></div>
+    <p class="mute">Alarms ring only while this tab is open in the browser.</p>
+  </div>
+  <div class="glass card">
+    <h2>Your own alarm (motor, geyser, AC off)</h2>
+    <div class="row"><input id="aTime" type="time"><input id="aName" placeholder="e.g. Turn off the motor"><button class="primary" id="addAlarm">Set</button></div>
+    <div id="alarmList"></div>
+  </div>
+</section>
+
+<!-- ===== OWNER ===== -->
+<section class="page" id="owner" hidden>
+  <div class="glass card">
+    <h2>🛠️ Owner panel: update schedule</h2>
+    <p class="mute">Format: 06:00-08:30, 14:00-16:30 (24-hour time). Type a new name to create a new area.</p>
+    <div class="row"><input id="oName" placeholder="Area name"><input id="oSlots" placeholder="06:00-08:30, 14:00-16:30" style="flex:1"></div>
+    <div class="row" style="margin-top:10px"><button class="primary" id="saveArea">Save</button><button id="delArea">Delete</button></div>
+    <p id="oMsg" role="status"></p>
+  </div>
+</section>
+</main>
+
+<nav class="glass">
+  <button data-p="home" class="on"><span>🏠</span>Home</button>
+  <button data-p="schedule"><span>🗓️</span>Schedule</button>
+  <button data-p="bill"><span>🧾</span>Bill</button>
+  <button data-p="save"><span>💰</span>Savings</button>
+  <button data-p="scan"><span>📷</span>AI Scan</button>
+  <button data-p="alarms"><span>⏰</span>Alarms</button>
+  <button data-p="owner"><span>🛠️</span>Owner</button>
+</nav>
+
+<div id="ring" hidden role="alertdialog" aria-labelledby="ringText">
+  <div class="glass card"><div class="emoji">⏰</div><h2 id="ringText"></h2>
+    <div class="row" style="justify-content:center"><button class="primary" id="stop">Stop</button><button id="snooze">Snooze 5 min</button></div></div>
+</div>
+
+<script>
+/* ===================== 1. DATA ===================== */
+// Sample load-shedding schedule. It can be changed in the Owner panel.
+const AREAS = {
+  'Gulshan-e-Iqbal':'06:00-08:30, 14:00-16:30', 'North Nazimabad':'09:00-11:30, 17:00-19:30',
+  'Korangi':'00:00-02:30, 10:00-12:30, 18:00-20:30', 'Lyari':'03:00-05:30, 11:00-13:30, 20:00-22:30',
+  'Malir':'07:00-09:30, 15:00-17:30, 23:00-01:30', 'DHA / Clifton':''
+};
+// [id, name, quantity, watts, hours per day]
+const APPS = [
+  ['ac','AC 1.5 ton',1,1600,6],['fan','Ceiling fan',4,80,14],['bulb','Tube light / old bulb',3,40,6],
+  ['led','LED bulb',5,12,6],['fridge','Fridge',1,150,12],['motor','Water motor',1,750,1],
+  ['iron','Iron',1,1000,0.5],['tv','TV',1,80,5],['wash','Washing machine',1,400,0.5],['geyser','Electric geyser',0,2000,1]
+];
+// Tips: [appliance, share of units saved, tip]
+const TIPS = [
+  ['ac',0.15,'Set the AC to 26°C instead of 22°C'], ['ac',0.16,'Run the AC 1 hour less each day'],
+  ['fan',0.55,'Replace old fans with DC inverter fans'], ['bulb',0.7,'Replace tube lights with LEDs'],
+  ['motor',0.3,'Fit a float switch in the water tank'], ['iron',0.3,'Iron all clothes in one go'],
+  ['fridge',0.1,'Keep the fridge door seal in good shape'], ['geyser',0.5,'Turn the geyser on only when needed'],
+  ['tv',0.05,'Switch the TV off at the socket, not on standby']
+];
+// K-Electric rates (Feb 2026 base + Dec 2026 adjustments). Update here when they change.
+const SLABS = [[100,22.44,275],[200,28.91,300],[300,33.10,350],[400,36.46,400],[500,38.95,500],[600,40.22,675],[700,41.85,675],[Infinity,47.20,675]];
+const FCA = 2.86, QTA = 1.1948, DUTY = 0.015, GST = 0.18;
+
+/* ===================== 2. SAVE / LOAD ===================== */
+const KEY = 'bijli-buddy-v1';
+let S = {area:'Gulshan-e-Iqbal', areas:{...AREAS}, apps:APPS.map(a=>[...a]), kw:2, prot:'0',
+         remind:true, before:'15', back:true, alarms:[], picked:null};
+try { S = {...S, ...JSON.parse(localStorage.getItem(KEY))}; } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+
+const NAMES = {'Tube light / purana bulb':'Tube light / old bulb','Paani ki motor':'Water motor','Istri':'Iron'};
+S.apps.forEach(a => a[1] = NAMES[a[1]] || a[1]);
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const rs = n => 'Rs ' + Math.round(n).toLocaleString('en-PK');
+
+/* ===================== 3. BILL ===================== */
+function billOf(u){
+  if (u <= 0) return 0;
+  let energy, fixed;
+  if (S.prot === '1' && u <= 200){
+    energy = Math.min(u,100)*10.54 + Math.max(u-100,0)*13.01; fixed = u <= 100 ? 200 : 300;
+  } else {
+    const s = SLABS.find(s => u <= s[0]); energy = u*s[1]; fixed = s[2];
+  }
+  return (energy*(1+DUTY) + u*(FCA+QTA) + fixed*S.kw) * (1+GST);
+}
+const unitsOf = a => a[2]*a[3]*a[4]*30/1000;
+const totalUnits = () => S.apps.reduce((t,a)=>t+unitsOf(a),0);
+
+// Saving from each tip, biggest first
+function tipList(){
+  const u = totalUnits();
+  return TIPS.map(([id,part,text],i) => {
+    const a = S.apps.find(a=>a[0]===id), units = a ? unitsOf(a)*part : 0;
+    return {i, id, part, text, units, money: billOf(u) - billOf(u-units)};
+  }).filter(t=>t.units>=1).sort((a,b)=>b.money-a.money);
+}
+
+function drawNumbers(){
+  const u = totalUnits(), bill = billOf(u), list = tipList();
+  $('homeBill').textContent = $('billTotal').textContent = rs(bill);
+  $('homeUnits').textContent = $('billUnits').textContent = Math.round(u) + ' units / month';
+  $('homeTip').innerHTML = list[0] ? `${esc(list[0].text)}<div class="big" style="color:var(--mint)">${rs(list[0].money)}</div>` : 'Add appliances';
+  // Selected tips (two tips on one appliance multiply, so nothing is counted twice)
+  const picked = S.picked ?? list.map(t=>t.i);
+  const newUnits = S.apps.reduce((sum,a) =>
+    sum + list.filter(t=>t.id===a[0] && picked.includes(t.i)).reduce((v,t)=>v*(1-t.part), unitsOf(a)), 0);
+  $('saveTotal').textContent = rs(bill - billOf(newUnits));
+  $('newBill').textContent = `New bill: ${rs(billOf(newUnits))} (${Math.round(newUnits)} units)`;
+  $('tips').innerHTML = list.map(t => `<label class="item"><span>${esc(t.text)}<br><small class="mute">${Math.round(t.units)} units · on its own ${rs(t.money)}</small></span><input type="checkbox" data-tip="${t.i}" ${picked.includes(t.i)?'checked':''}></label>`).join('');
+}
+
+function drawApps(){
+  $('apps').innerHTML = S.apps.map((a,n) => `<div class="item" style="display:block"><b>${esc(a[1])}</b><div class="nums">${
+    [['Quantity',2],['Watts',3],['Hours/day',4]].map(([l,i]) => `<label>${l}<input type="number" min="0" step="any" data-app="${n}" data-i="${i}" value="${a[i]}"></label>`).join('')
+  }</div></div>`).join('');
+}
+
+/* ===================== 4. SCHEDULE ===================== */
+const mins = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
+const parseSlots = text => text.split(',').map(s=>s.trim()).filter(Boolean).map(s=>s.split('-').map(x=>x.trim()));
+const validSlots = text => parseSlots(text).every(p => p.length===2 && p.every(t=>/^([01]?\d|2[0-3]):[0-5]\d$/.test(t)));
+const slots = () => parseSlots(S.areas[S.area] || '');
+const nice = t => { const m = mins(t), h = Math.floor(m/60); return `${h%12||12}:${String(m%60).padStart(2,'0')} ${h<12?'AM':'PM'}`; };
+
+// Outages for yesterday, today and tomorrow as real Dates (including ones that cross midnight)
+function outages(now){
+  const list = [];
+  for (const day of [-1,0,1]) for (const [a,b] of slots()){
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()+day, 0, mins(a));
+    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate()+day, 0, mins(b));
+    if (end <= start) end.setDate(end.getDate()+1);
+    list.push({start,end});
+  }
+  return list.sort((x,y)=>x.start-y.start);
+}
+
+function drawSchedule(){
+  $('area').innerHTML = Object.keys(S.areas).map(n=>`<option ${n===S.area?'selected':''}>${esc(n)}</option>`).join('');
+  const bars = slots().flatMap(([a,b]) => { const s = mins(a), e = mins(b); return e > s ? [[s,e]] : [[s,1440],[0,e]]; })
+    .map(([s,e])=>`<i style="left:${s/14.4}%;width:${(e-s)/14.4}%"></i>`).join('');
+  const d = new Date(), mark = `<b style="left:${(d.getHours()*60+d.getMinutes())/14.4}%"></b>`;
+  $('homeLine').innerHTML = $('schedLine').innerHTML = bars + mark;
+  $('slots').innerHTML = slots().map(([a,b])=>`<div class="item"><span>🔴 Power off</span><b>${nice(a)} – ${nice(b)}</b></div>`).join('') || '<p>No load-shedding listed for this area.</p>';
+  $('oName').value = S.area; $('oSlots').value = S.areas[S.area] || '';
+  $('homeArea').textContent = '📍 ' + S.area + ' (sample schedule)';
+}
+
+function drawStatus(now){
+  const list = outages(now), cur = list.find(o=>now>=o.start && now<o.end), next = list.find(o=>o.start>now);
+  const left = to => { const m = Math.ceil((to-now)/60000); return `${Math.floor(m/60)} h ${m%60} min`; };
+  $('status').textContent = cur ? '🔴 Power off' : '🟢 Power on';
+  $('countdown').textContent = cur ? `Back in ${left(cur.end)}` : next ? `Goes off in ${left(next.start)}` : 'No outages';
+}
+
+/* ===================== 5. ALARMS ===================== */
+let audio, beeper, ringing = '';
+const fired = new Set(), snoozed = [];
+document.addEventListener('pointerdown', () => { try { audio ||= new AudioContext(); audio.resume(); } catch {} });
+
+function beep(){
+  if (!audio) return;
+  [0,.25,.5].forEach(t => {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = 880; g.gain.value = .2; o.connect(g).connect(audio.destination);
+    o.start(audio.currentTime+t); o.stop(audio.currentTime+t+.15);
+  });
+}
+function ring(text){
+  ringing = text; $('ringText').textContent = text; $('ring').hidden = false;
+  clearInterval(beeper); beep(); beeper = setInterval(beep, 1200);
+  try { if (Notification.permission === 'granted') new Notification('Bijli Buddy', {body:text}); } catch {}
+}
+function stopRing(){ clearInterval(beeper); $('ring').hidden = true; }
+
+function checkAlarms(now){
+  const due = (time, key, text) => {
+    const late = now - time;
+    if (late >= 0 && late < 90000 && !fired.has(key)){ fired.add(key); ring(text); }
+  };
+  for (const o of outages(now)){
+    if (S.remind) due(o.start - S.before*60000, 'pre'+ +o.start, `${S.before} minutes until power goes off. Charge your phone and fill water!`);
+    if (S.back) due(+o.end, 'back'+ +o.end, 'Power should be back now!');
+  }
+  for (const a of S.alarms){
+    const t = new Date(now); t.setHours(0, mins(a.time), 0, 0);
+    due(+t, a.time+a.name+t.toDateString(), a.name);
+  }
+  for (let i = snoozed.length-1; i >= 0; i--)
+    if (now >= snoozed[i].at){ ring(snoozed[i].text); snoozed.splice(i,1); }
+}
+function drawAlarms(){
+  $('alarmList').innerHTML = S.alarms.map((a,i)=>`<div class="item"><span><b>${nice(a.time)}</b> · ${esc(a.name)}</span><button data-del="${i}" aria-label="Delete alarm">✕</button></div>`).join('');
+}
+
+/* ===================== 6. GEMINI BILL SCAN ===================== */
+let image = '';
+$('photo').onchange = e => {
+  const file = e.target.files[0]; if (!file) return;
+  const img = new Image();
+  img.onload = () => {             // shrink the photo before sending
+    const k = Math.min(1, 1600/Math.max(img.width,img.height)), c = document.createElement('canvas');
+    c.width = img.width*k; c.height = img.height*k;
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const url = c.toDataURL('image/jpeg', .85);
+    image = url.split(',')[1]; $('preview').src = url; $('preview').hidden = false;
+    URL.revokeObjectURL(img.src);
+  };
+  img.onerror = () => $('aiOut').textContent = 'Could not open this photo. Try a JPG or PNG.';
+  image = ''; img.src = URL.createObjectURL(file);
+};
+
+$('explain').onclick = async () => {
+  const key = $('key').value.trim(), out = $('aiOut'), btn = $('explain');
+  if (!key || !image){ out.textContent = 'Add your API key and a bill photo first.'; return; }
+  btn.disabled = true; out.textContent = 'Gemini is reading your bill...';
+  try {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent', {
+      method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key},
+      body: JSON.stringify({contents:[{parts:[
+        {inline_data:{mime_type:'image/jpeg', data:image}},
+        {text:'This is an electricity bill from Pakistan. Explain it briefly in simple English: total amount, due date, units, what each major charge is, and 3 saving tips. Do not guess anything that is unclear. Do not use Markdown. If this is not an electricity bill, say so.'}
+      ]}]})
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || res.status);
+    out.textContent = data.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('') || 'No answer received. Try a clearer photo.';
+  } catch (err) { out.textContent = 'Error: ' + err.message; }
+  btn.disabled = false;
+};
+
+/* ===================== 7. BUTTONS ===================== */
+document.querySelector('nav').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('.page').forEach(p => p.hidden = p.id !== b.dataset.p);
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x===b));
+  scrollTo(0,0);
+};
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.app){ S.apps[t.dataset.app][t.dataset.i] = Math.max(+t.value||0, 0); drawNumbers(); }
+  else if (t.dataset.tip){
+    const set = new Set(S.picked ?? tipList().map(x=>x.i));
+    t.checked ? set.add(+t.dataset.tip) : set.delete(+t.dataset.tip);
+    S.picked = [...set]; drawNumbers();
+  }
+  else if (t.id === 'area'){ S.area = t.value; drawSchedule(); tick(); }
+  else if (t.id === 'kw'){ S.kw = Math.max(+t.value||1, 1); drawNumbers(); }
+  else if (t.id === 'prot' || t.id === 'before'){ S[t.id] = t.value; drawNumbers(); }
+  else if (t.id === 'remind' || t.id === 'back') S[t.id] = t.checked;
+  save();
+});
+$('addApp').onclick = () => {
+  const name = $('newName').value.trim(), watt = +$('newWatt').value;
+  if (!name || watt <= 0) return;
+  S.apps.push(['x'+Date.now(), name, 1, watt, 1]); $('newName').value = $('newWatt').value = '';
+  save(); drawApps(); drawNumbers();
+};
+$('addAlarm').onclick = () => {
+  const time = $('aTime').value; if (!time) return;
+  S.alarms.push({time, name:$('aName').value.trim() || 'Alarm'}); $('aName').value = '';
+  save(); drawAlarms();
+};
+$('alarmList').onclick = e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  S.alarms.splice(b.dataset.del, 1); save(); drawAlarms();
+};
+$('allow').onclick = async () => {
+  try { $('allow').textContent = await Notification.requestPermission() === 'granted' ? '✅ Allowed' : '❌ Blocked'; }
+  catch { $('allow').textContent = 'Not supported in this browser'; }
+};
+$('test').onclick = () => ring('This is a test alarm ✅');
+$('stop').onclick = stopRing;
+$('snooze').onclick = () => { snoozed.push({at:Date.now()+300000, text:ringing}); stopRing(); };
+$('saveArea').onclick = () => {
+  const name = $('oName').value.trim(), text = $('oSlots').value.trim();
+  if (!name || !validSlots(text)){ $('oMsg').textContent = '❌ Enter a name and times in the correct format.'; return; }
+  S.areas[name] = text; S.area = name; save(); drawSchedule(); tick(); $('oMsg').textContent = '✅ Saved';
+};
+$('delArea').onclick = () => {
+  if (Object.keys(S.areas).length < 2) return;
+  delete S.areas[S.area]; S.area = Object.keys(S.areas)[0]; save(); drawSchedule(); tick(); $('oMsg').textContent = '🗑️ Deleted';
+};
+
+/* ===================== 8. START ===================== */
+function tick(){
+  const now = new Date();
+  $('clock').textContent = now.toLocaleTimeString('en-PK', {hour:'numeric', minute:'2-digit'});
+  drawStatus(now); checkAlarms(now);
+}
+$('kw').value = S.kw; $('prot').value = S.prot; $('before').value = S.before;
+$('remind').checked = S.remind; $('back').checked = S.back;
+drawSchedule(); drawApps(); drawNumbers(); drawAlarms(); tick();
+setInterval(tick, 1000);
+setInterval(() => { if ($('owner').hidden) drawSchedule(); }, 60000);
+</script>
+</body>
+</html>
